@@ -55,6 +55,8 @@ svg{width:100%;height:auto;display:block}
 .art.ph small{margin-top:4px}
 .gr{display:flex;gap:6px}
 .gr[hidden]{display:none}
+.cv{touch-action:pan-y;cursor:crosshair;max-width:560px}
+.rd{font-size:14px;min-height:21px;color:var(--mut);margin:2px 0 0}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
 </style>
 </head>
@@ -69,7 +71,7 @@ svg{width:100%;height:auto;display:block}
 </div>
 <div class="note" id="note">Prices and chart history here are sample data to show the layout, not live market prices, and the card pictures are placeholders. Cards are ranked by a score built from your eight data points. Not financial advice.</div>
 <div id="list"></div>
-<p class="foot">Near mint = raw card in near mint condition. ACE and PSA ranges run from grade 8 to grade 10. Prices in USD.</p>
+<p class="foot">Near mint = raw card in near mint condition. ACE and PSA ranges run from grade 8 to grade 10. Prices are in pounds (£), converted from US dollars.</p>
 </div>
 <script>
 // Sample card pool. To use real data, replace PRICE fields with values from a price API (TCGplayer, PriceCharting, eBay sold listings).
@@ -114,7 +116,7 @@ const m=vint?[2,3.5,9]:[1.5,2.3,4];
 c.psa=m.map(x=>c.nm*x);c.ace=c.psa.map(x=>x*.9);
 c.avg30=c.nm*({Up:.97,Down:1.03,Stable:1}[c.trend]);
 });
-const $=n=>"$"+Math.round(n).toLocaleString("en-US");
+let FX=1;const $=n=>"£"+Math.round(n*FX).toLocaleString("en-GB");
 const PER=[["1W",7,.03],["1M",30,.08],["1Y",52,.2],["5Y",60,.5]];
 function series(c,p,end,tag){
 const t={Up:1,Down:-1,Stable:0}[c.trend],r=rng(hash(c.name+c.num+p+tag));
@@ -123,21 +125,29 @@ const start=end*(1-drift);const out=[];
 for(let i=0;i<n;i++){const f=i/(n-1);const base=start+(end-start)*f;const noise=i===n-1?0:(r()-.5)*.06*(1-f*.3);out.push(base*(1+noise))}
 return out}
 function priceOf(c,g,gr){return g==="NM"?c.nm:(g==="ACE"?c.ace:c.psa)[gr-8]}
-function realSeries(c,p){if(!c.hist)return null;const cut=Date.now()-[7,30,365,1825][p]*864e5;const a=c.hist.filter(x=>new Date(x[0]).getTime()>=cut).map(x=>x[1]);return a.length>1?a:null}
+function realSeries(c,p){if(!c.hist)return null;const cut=Date.now()-[7,30,365,1825][p]*864e5;const a=c.hist.filter(x=>new Date(x[0]).getTime()>=cut).map(x=>[new Date(x[0]).getTime(),x[1]]);return a.length>1?a:null}
+function pts(c,p,end,tag){
+if(c.real){const r=realSeries(c,p);if(r)return r}
+const v=series(c,p,end,tag),t1=Date.now(),t0=t1-[7,30,365,1825][p]*864e5;
+return v.map((x,i)=>[t0+(t1-t0)*i/(v.length-1),x])}
 function chart(c,p,g,gr){const end=priceOf(c,g,gr);
 if(c.real&&(g!=="NM"||!realSeries(c,p)))return `<div class="ctl"><strong style="font-size:22px">${$(end)}</strong></div><p style="color:var(--mut);font-size:13px">${g==="NM"?"Not enough price history for this period yet.":"Graded price history isn’t available, so this shows the latest value only."}</p>`;
-const d=(c.real&&realSeries(c,p))||series(c,p,end,g+gr),W=320,H=120,pad=6,lo=Math.min(...d),hi=Math.max(...d),sp=hi-lo||1;
-const pts=d.map((v,i)=>[pad+i*(W-2*pad)/(d.length-1),H-pad-(v-lo)/sp*(H-2*pad)]);
-const line=pts.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
-const ch=(d[d.length-1]/d[0]-1)*100,up=ch>=0;
-const col=up?"var(--up)":"var(--down)";
-return `<div class="ctl"><span><strong style="font-size:22px">${$(end)}</strong> <span class="${up?"good":"bad"}">${up?"+":""}${ch.toFixed(1)}%</span></span><span style="color:var(--mut);font-size:13px">Low ${$(lo)} · High ${$(hi)}</span></div>
-<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price chart for ${c.name}"><polygon points="${pad},${H-pad} ${line} ${W-pad},${H-pad}" fill="${col}" opacity=".12"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/></svg>`}
+const P=pts(c,p,end,g+gr),d=P.map(x=>x[1]),W=420,H=190,L=52,R=10,T=10,B=24;
+let lo=Math.min(...d),hi=Math.max(...d);const pd=(hi-lo)*.1||hi*.05;lo=Math.max(0,lo-pd);hi+=pd;
+const t0=P[0][0],t1=P[P.length-1][0],X=t=>L+(t-t0)/(t1-t0||1)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo||1))*(H-T-B);
+const line=P.map(q=>X(q[0]).toFixed(1)+","+Y(q[1]).toFixed(1)).join(" ");
+const ch=(d[d.length-1]/d[0]-1)*100,up=ch>=0,col=up?"var(--up)":"var(--down)";
+const fd=t=>new Date(t).toLocaleDateString("en-GB",p<2?{day:"numeric",month:"short"}:{month:"short",year:"2-digit"});
+const grid=[0,1,2,3].map(k=>{const v=lo+(hi-lo)*k/3,y=Y(v);return `<line x1="${L}" x2="${W-R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)"/><text x="${L-6}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)">${$(v)}</text>`}).join("");
+const xl=[[0,"start"],[.5,"middle"],[1,"end"]].map(a=>`<text x="${(L+a[0]*(W-L-R)).toFixed(1)}" y="${H-6}" text-anchor="${a[1]}" font-size="11" fill="var(--mut)">${fd(t0+a[0]*(t1-t0))}</text>`).join("");
+return `<div class="ctl"><span><strong style="font-size:22px">${$(end)}</strong> <span class="${up?"good":"bad"}">${up?"+":""}${ch.toFixed(1)}%</span></span><span style="color:var(--mut);font-size:13px">Low ${$(Math.min(...d))} · High ${$(Math.max(...d))}</span></div>
+<div class="rd">Move over the chart to see the price on a date</div>
+<svg class="cv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price chart for ${c.name}" data-g="${[W,L,R,T,B,H,lo,hi]}" data-pts='${JSON.stringify(P.map(q=>[q[0],Math.round(q[1]*100)/100]))}'>${grid}${xl}<polygon points="${L},${H-B} ${line} ${W-R},${H-B}" fill="${col}" opacity=".12"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><line class="hl" style="display:none" stroke="var(--mut)" stroke-dasharray="3 3"/><circle class="hd" style="display:none" r="4" fill="${col}"/></svg>`}
 function cls(v){return["Up","Rising","High"].includes(v)?"good":["Down","Falling"].includes(v)?"bad":""}
 function render(f){
 const el=document.getElementById("list");
 el.innerHTML=PICKS.filter(c=>f==="all"||c.game===f).map(c=>`<article class="card ${c.game==="One Piece"?"op":""}" data-id="${c.id}" data-p="1" data-g="NM" data-gr="9">
-<div class="top"><div class="art${c.img?"":" ph"}">${c.img?`<img src="${c.img}" alt="${c.name}">`:`<span>${c.name}</span><small>${c.num}</small>`}</div><div><p class="game">${c.game}</p><h2>${c.name}</h2><p class="meta">${c.set} (${c.year}) · No. ${c.num}</p></div><div class="score"><b>${c.score}</b><span>pick score</span></div></div>
+<div class="top"><div class="art${c.img?"":" ph"}">${c.img?`<img src="${c.img}" alt="${c.name}" onerror="var a=this.alt,q=this.parentNode;q.className='art ph';q.textContent=a">`:`<span>${c.name}</span><small>${c.num}</small>`}</div><div><p class="game">${c.game}</p><h2>${c.name}</h2><p class="meta">${c.set} (${c.year}) · No. ${c.num}</p></div><div class="score"><b>${c.score}</b><span>pick score</span></div></div>
 <div class="tags"><span class="tag">${c.rarity}</span><span class="tag">${c.edition}</span></div>
 <div class="prices"><div><small>Near mint</small><strong>${$(c.nm)}</strong></div><div><small>ACE 8–10</small><strong>${$(c.ace[0])} – ${$(c.ace[2])}</strong></div><div><small>PSA 8–10</small><strong>${$(c.psa[0])} – ${$(c.psa[2])}</strong></div></div>
 <div class="grid">
@@ -156,8 +166,21 @@ card.querySelector(".plot").innerHTML=chart(c,+S.p,S.g,+S.gr)});
 document.getElementById("filters").addEventListener("click",e=>{
 const b=e.target.closest("button");if(!b)return;
 document.querySelectorAll("#filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));render(b.dataset.f)});
+const LST=document.getElementById("list"),HINT="Move over the chart to see the price on a date";
+function hov(e){const s=e.target.closest&&e.target.closest("svg.cv");if(!s)return;
+const [W,L,R,T,B,H,lo,hi]=s.dataset.g.split(",").map(Number),P=JSON.parse(s.dataset.pts);
+const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,t0=P[0][0],t1=P[P.length-1][0];
+const t=t0+Math.min(1,Math.max(0,(x-L)/(W-L-R)))*(t1-t0);
+let b=P[0];for(const q of P)if(Math.abs(q[0]-t)<Math.abs(b[0]-t))b=q;
+const X=L+(b[0]-t0)/(t1-t0||1)*(W-L-R),Y=T+(1-(b[1]-lo)/(hi-lo||1))*(H-T-B);
+const hl=s.querySelector(".hl"),hd=s.querySelector(".hd");
+hl.setAttribute("x1",X);hl.setAttribute("x2",X);hl.setAttribute("y1",T);hl.setAttribute("y2",H-B);hl.style.display="";
+hd.setAttribute("cx",X);hd.setAttribute("cy",Y);hd.style.display="";
+s.parentNode.querySelector(".rd").textContent=new Date(b[0]).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+": "+$(b[1])}
+LST.addEventListener("pointermove",hov);LST.addEventListener("pointerdown",hov);
+LST.addEventListener("pointerout",e=>{const s=e.target.closest&&e.target.closest("svg.cv");if(!s||s.contains(e.relatedTarget))return;s.querySelector(".hl").style.display="none";s.querySelector(".hd").style.display="none";s.parentNode.querySelector(".rd").textContent=HINT});
 render("all");
-fetch("data.json").then(r=>r.ok?r.json():null).then(D=>{if(!D||!D.cards)return;
+fetch("data.json").then(r=>r.ok?r.json():null).then(D=>{if(!D||!D.cards)return;FX=D.fx||1;
 PICKS.forEach(c=>{const x=D.cards[c.name+"|"+c.num];if(!x)return;c.real=true;c.img=x.img||c.img;if(x.nm)c.nm=x.nm;if(x.avg30)c.avg30=x.avg30;if(x.ace)x.ace.forEach((v,i)=>{if(v)c.ace[i]=v});if(x.psa)x.psa.forEach((v,i)=>{if(v)c.psa[i]=v});c.hist=x.hist||null});
 document.getElementById("note").textContent="Prices from TCG Price Lookup, last updated "+new Date(D.updated).toLocaleDateString("en-GB")+". Any graded value the service does not have is an estimate. Not financial advice.";
 render(document.querySelector("#filters [aria-pressed=true]").dataset.f)}).catch(()=>{});
