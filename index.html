@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Card Picks</title>
+<meta name="claude:search" content="A daily list of ten Pokémon and One Piece trading cards worth considering for a collection. Each card shows set, rarity, edition, near mint and graded prices, investment indicators and a price chart for a week, month, year or five years. Sample data. Similar to a card price tracker or collector watchlist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eceff4;--panel:#fff;--fg:#16203a;--mut:#5b667f;--line:#d5dbe6;--up:#12805c;--down:#c2412d;--pk:#e8b100;--op:#d23a3a;--chip:#e4e9f2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1524;--panel:#18203a;--fg:#e8ecf6;--mut:#9aa6c4;--line:#2a3558;--up:#3ecf9a;--down:#ff7b66;--chip:#232d4d}}
+:root[data-theme="dark"]{--bg:#0f1524;--panel:#18203a;--fg:#e8ecf6;--mut:#9aa6c4;--line:#2a3558;--up:#3ecf9a;--down:#ff7b66;--chip:#232d4d}
+*,*:before,*:after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.5 "Public Sans",system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+h1{font:800 clamp(30px,6vw,46px)/1.05 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:0 0 18px;max-width:60ch}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button{font:inherit;cursor:pointer;color:var(--fg);background:var(--chip);border:1px solid transparent;border-radius:999px;padding:6px 14px}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;color:var(--mut);font-size:13px;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--pk);border-radius:10px;padding:18px;margin-bottom:18px}
+.card.op{border-left-color:var(--op)}
+.top{display:flex;gap:20px;align-items:flex-start}
+@media (max-width:620px){.top{flex-wrap:wrap}.art{width:100%!important;max-width:280px;margin:0 auto}.top>div:nth-child(2){flex:1 1 100%}.score{text-align:left}}
+.game{font-size:13px;color:var(--mut);margin:0 0 2px}
+h2{font:800 22px/1.15 "Bricolage Grotesque",system-ui,sans-serif;margin:0}
+.meta{color:var(--mut);margin:4px 0 0}
+.score{text-align:right;flex:none}
+.score b{font:800 34px/1 "Bricolage Grotesque",system-ui,sans-serif;display:block}
+.score span{font-size:12px;color:var(--mut)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tag{background:var(--chip);border-radius:6px;padding:2px 9px;font-size:13px}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.prices div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.prices small{display:block;color:var(--mut);font-size:12px}
+.prices strong{font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 18px;margin:12px 0;font-size:14px}
+.grid p{margin:0;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:3px 0}
+.grid p span{color:var(--mut)}
+.good{color:var(--up)}.bad{color:var(--down)}
+.chart{margin-top:14px}
+.ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ctl div{display:flex;gap:6px}
+.ctl button{padding:3px 11px;font-size:13px}
+svg{width:100%;height:auto;display:block}
+.top>div:nth-child(2){flex:1}
+.art{flex:none;width:240px;aspect-ratio:5/7;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.art img{width:100%;height:100%;object-fit:cover;display:block}
+.art.ph{background:var(--chip);border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:16px;line-height:1.3;color:var(--mut)}
+.art.ph small{margin-top:4px}
+.gr{display:flex;gap:6px}
+.gr[hidden]{display:none}
+.foot{color:var(--mut);font-size:13px;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Today’s card picks</h1>
+<p class="sub" id="date"></p>
+<div class="bar" id="filters" role="group" aria-label="Filter by game">
+<button data-f="all" aria-pressed="true">All games</button>
+<button data-f="Pokémon" aria-pressed="false">Pokémon</button>
+<button data-f="One Piece" aria-pressed="false">One Piece</button>
+</div>
+<div class="note" id="note">Prices and chart history here are sample data to show the layout, not live market prices, and the card pictures are placeholders. Cards are ranked by a score built from your eight data points. Not financial advice.</div>
+<div id="list"></div>
+<p class="foot">Near mint = raw card in near mint condition. ACE and PSA ranges run from grade 8 to grade 10. Prices in USD.</p>
+</div>
+<script>
+// Sample card pool. To use real data, replace PRICE fields with values from a price API (TCGplayer, PriceCharting, eBay sold listings).
+const RAW=[
+["Pokémon","Charizard","Base Set",1999,"4/102","Holo Rare","Unlimited","Out of print","High","Medium","High","Vintage","Up","Rising",380],
+["Pokémon","Blastoise","Base Set",1999,"2/102","Holo Rare","Unlimited","Out of print","High","Medium","High","Vintage","Stable","Stable",140],
+["Pokémon","Mewtwo","Base Set",1999,"10/102","Holo Rare","Unlimited","Out of print","High","Medium","High","Vintage","Stable","Stable",85],
+["Pokémon","Gengar","Fossil",1999,"5/62","Holo Rare","1st Edition","Out of print","High","High","Medium","Vintage","Up","Rising",520],
+["Pokémon","Lugia","Neo Genesis",2000,"9/111","Holo Rare","1st Edition","Out of print","High","High","Medium","Vintage","Up","Rising",1400],
+["Pokémon","Umbreon VMAX (Alternate Art)","Evolving Skies",2021,"215/203","Secret Rare","Unlimited","Out of print","High","High","High","Modern chase","Stable","Stable",950],
+["Pokémon","Rayquaza VMAX (Alternate Art)","Evolving Skies",2021,"218/203","Secret Rare","Unlimited","Out of print","High","High","High","Modern chase","Down","Falling",620],
+["Pokémon","Espeon VMAX (Alternate Art)","Evolving Skies",2021,"270/203","Secret Rare","Unlimited","Out of print","Medium","High","Medium","Modern chase","Up","Rising",330],
+["Pokémon","Giratina V (Alternate Art)","Lost Origin",2022,"186/196","Ultra Rare","Unlimited","Out of print","Medium","Medium","High","Modern chase","Stable","Stable",260],
+["Pokémon","Charizard ex","Obsidian Flames",2023,"223/197","Special Illustration Rare","Unlimited","Reprinted","High","Medium","High","Modern chase","Down","Falling",75],
+["Pokémon","Mew ex","Paldean Fates",2024,"232/091","Special Illustration Rare","Unlimited","In print","High","Medium","High","Modern chase","Stable","Stable",55],
+["Pokémon","Iono","Paldea Evolved",2023,"254/193","Special Illustration Rare","Unlimited","Reprinted","Medium","Medium","High","Modern chase","Down","Falling",70],
+["Pokémon","Pikachu with Grey Felt Hat","SVP Black Star Promos",2023,"085","Promo","Promo","Out of print","High","Medium","Medium","Promo","Down","Falling",60],
+["One Piece","Monkey.D.Luffy (Leader Alt Art)","Awakening of the New Era",2023,"OP05-060","Leader","Unlimited","Reprinted","High","Medium","High","Modern chase","Stable","Stable",90],
+["One Piece","Monkey.D.Luffy (Manga)","Awakening of the New Era",2023,"OP05-119","Secret Rare","Unlimited","Out of print","High","High","Medium","Trophy","Up","Rising",2200],
+["One Piece","Shanks","Romance Dawn",2022,"OP01-120","Secret Rare","Unlimited","Reprinted","High","High","Medium","Modern chase","Stable","Stable",480],
+["One Piece","Roronoa Zoro (Alt Art)","Romance Dawn",2022,"OP01-025","Super Rare","Unlimited","Reprinted","High","Medium","High","Modern chase","Up","Rising",85],
+["One Piece","Portgas.D.Ace (Alt Art)","Paramount War",2022,"OP02-013","Super Rare","Unlimited","Out of print","High","Medium","High","Modern chase","Stable","Stable",150],
+["One Piece","Trafalgar Law (Alt Art)","Romance Dawn",2022,"OP01-002","Leader","Unlimited","Reprinted","Medium","Medium","Medium","Modern chase","Down","Falling",60],
+["One Piece","Edward Newgate","Paramount War",2022,"OP02-004","Leader","Unlimited","Reprinted","Medium","Medium","Medium","Modern chase","Stable","Stable",40]
+];
+const K=["game","name","set","year","num","rarity","edition","print","pop","scar","liq","desir","trend","cycle","nm"];
+const CARDS=RAW.map((r,i)=>{const c={id:i};K.forEach((k,j)=>c[k]=r[j]);return c});
+const L={High:3,Medium:2,Low:1};
+function score(c){
+const s=L[c.pop]*2+L[c.scar]*2+L[c.liq]*1.5+{Up:2,Stable:1,Down:0}[c.trend]+{Rising:2,Stable:1,Falling:0}[c.cycle]+{"Out of print":2,Reprinted:.5,"In print":0}[c.print]+{Vintage:1.5,Trophy:1.5,"Modern chase":1,Promo:.5}[c.desir];
+return Math.round(s/24*100)}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const now=new Date();
+const dayKey=now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate();
+document.getElementById("date").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+". Ten cards ranked by collecting potential, refreshed every day.";
+const rd=rng(hash(dayKey));
+const PICKS=CARDS.map(c=>({...c,score:score(c),pick:score(c)+rd()*14})).sort((a,b)=>b.pick-a.pick).slice(0,10).sort((a,b)=>b.score-a.score);
+PICKS.forEach(c=>{
+const vint=c.desir==="Vintage"||c.desir==="Trophy";
+const m=vint?[2,3.5,9]:[1.5,2.3,4];
+c.psa=m.map(x=>c.nm*x);c.ace=c.psa.map(x=>x*.9);
+c.avg30=c.nm*({Up:.97,Down:1.03,Stable:1}[c.trend]);
+});
+const $=n=>"$"+Math.round(n).toLocaleString("en-US");
+const PER=[["1W",7,.03],["1M",30,.08],["1Y",52,.2],["5Y",60,.5]];
+function series(c,p,end,tag){
+const t={Up:1,Down:-1,Stable:0}[c.trend],r=rng(hash(c.name+c.num+p+tag));
+const [,n,k]=PER[p];const drift=k*t+(t?0:(r()-.5)*k*.3);
+const start=end*(1-drift);const out=[];
+for(let i=0;i<n;i++){const f=i/(n-1);const base=start+(end-start)*f;const noise=i===n-1?0:(r()-.5)*.06*(1-f*.3);out.push(base*(1+noise))}
+return out}
+function priceOf(c,g,gr){return g==="NM"?c.nm:(g==="ACE"?c.ace:c.psa)[gr-8]}
+function realSeries(c,p){if(!c.hist)return null;const cut=Date.now()-[7,30,365,1825][p]*864e5;const a=c.hist.filter(x=>new Date(x[0]).getTime()>=cut).map(x=>x[1]);return a.length>1?a:null}
+function chart(c,p,g,gr){const end=priceOf(c,g,gr);
+if(c.real&&(g!=="NM"||!realSeries(c,p)))return `<div class="ctl"><strong style="font-size:22px">${$(end)}</strong></div><p style="color:var(--mut);font-size:13px">${g==="NM"?"Not enough price history for this period yet.":"Graded price history isn’t available, so this shows the latest value only."}</p>`;
+const d=(c.real&&realSeries(c,p))||series(c,p,end,g+gr),W=320,H=120,pad=6,lo=Math.min(...d),hi=Math.max(...d),sp=hi-lo||1;
+const pts=d.map((v,i)=>[pad+i*(W-2*pad)/(d.length-1),H-pad-(v-lo)/sp*(H-2*pad)]);
+const line=pts.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
+const ch=(d[d.length-1]/d[0]-1)*100,up=ch>=0;
+const col=up?"var(--up)":"var(--down)";
+return `<div class="ctl"><span><strong style="font-size:22px">${$(end)}</strong> <span class="${up?"good":"bad"}">${up?"+":""}${ch.toFixed(1)}%</span></span><span style="color:var(--mut);font-size:13px">Low ${$(lo)} · High ${$(hi)}</span></div>
+<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price chart for ${c.name}"><polygon points="${pad},${H-pad} ${line} ${W-pad},${H-pad}" fill="${col}" opacity=".12"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/></svg>`}
+function cls(v){return["Up","Rising","High"].includes(v)?"good":["Down","Falling"].includes(v)?"bad":""}
+function render(f){
+const el=document.getElementById("list");
+el.innerHTML=PICKS.filter(c=>f==="all"||c.game===f).map(c=>`<article class="card ${c.game==="One Piece"?"op":""}" data-id="${c.id}" data-p="1" data-g="NM" data-gr="9">
+<div class="top"><div class="art${c.img?"":" ph"}">${c.img?`<img src="${c.img}" alt="${c.name}">`:`<span>${c.name}</span><small>${c.num}</small>`}</div><div><p class="game">${c.game}</p><h2>${c.name}</h2><p class="meta">${c.set} (${c.year}) · No. ${c.num}</p></div><div class="score"><b>${c.score}</b><span>pick score</span></div></div>
+<div class="tags"><span class="tag">${c.rarity}</span><span class="tag">${c.edition}</span></div>
+<div class="prices"><div><small>Near mint</small><strong>${$(c.nm)}</strong></div><div><small>ACE 8–10</small><strong>${$(c.ace[0])} – ${$(c.ace[2])}</strong></div><div><small>PSA 8–10</small><strong>${$(c.psa[0])} – ${$(c.psa[2])}</strong></div></div>
+<div class="grid">
+<p><span>Print run</span>${c.print}</p><p><span>Popularity</span>${c.pop}</p><p><span>Scarcity</span>${c.scar}</p>
+<p><span>30-day average</span>${$(c.avg30)}</p><p><span>Price trend</span><b class="${cls(c.trend)}">${c.trend}</b></p><p><span>Liquidity</span>${c.liq}</p>
+<p><span>Long-term</span>${c.desir}</p><p><span>Market cycle</span><b class="${cls(c.cycle)}">${c.cycle}</b></p></div>
+<div class="chart"><div class="ctl" style="justify-content:flex-start" role="group" aria-label="Price type">${[["NM","Near mint"],["ACE","ACE"],["PSA","PSA"]].map(x=>`<button data-g="${x[0]}" aria-pressed="${x[0]==="NM"}">${x[1]}</button>`).join("")}<span class="gr" hidden>${[8,9,10].map(n=>`<button data-gr="${n}" aria-pressed="${n===9}">Grade ${n}</button>`).join("")}</span></div><div class="ctl" style="justify-content:flex-start" role="group" aria-label="Chart period">${PER.map((x,i)=>`<button data-p="${i}" aria-pressed="${i===1}">${x[0]}</button>`).join("")}</div><div class="plot">${chart(c,1,"NM",9)}</div></div>
+</article>`).join("")||"<p>No picks for this game today.</p>"}
+document.getElementById("list").addEventListener("click",e=>{
+const b=e.target.closest("button[data-p],button[data-g],button[data-gr]");if(!b)return;
+const card=b.closest(".card"),c=PICKS.find(x=>x.id==card.dataset.id);
+const S=card.dataset;if(b.dataset.p!==undefined)S.p=b.dataset.p;if(b.dataset.g)S.g=b.dataset.g;if(b.dataset.gr)S.gr=b.dataset.gr;
+["p","g","gr"].forEach(k=>card.querySelectorAll("button[data-"+k+"]").forEach(x=>x.setAttribute("aria-pressed",x.dataset[k]===S[k])));
+card.querySelector(".gr").hidden=S.g==="NM";
+card.querySelector(".plot").innerHTML=chart(c,+S.p,S.g,+S.gr)});
+document.getElementById("filters").addEventListener("click",e=>{
+const b=e.target.closest("button");if(!b)return;
+document.querySelectorAll("#filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));render(b.dataset.f)});
+render("all");
+fetch("data.json").then(r=>r.ok?r.json():null).then(D=>{if(!D||!D.cards)return;
+PICKS.forEach(c=>{const x=D.cards[c.name+"|"+c.num];if(!x)return;c.real=true;c.img=x.img||c.img;if(x.nm)c.nm=x.nm;if(x.avg30)c.avg30=x.avg30;if(x.ace)x.ace.forEach((v,i)=>{if(v)c.ace[i]=v});if(x.psa)x.psa.forEach((v,i)=>{if(v)c.psa[i]=v});c.hist=x.hist||null});
+document.getElementById("note").textContent="Prices from TCG Price Lookup, last updated "+new Date(D.updated).toLocaleDateString("en-GB")+". Any graded value the service does not have is an estimate. Not financial advice.";
+render(document.querySelector("#filters [aria-pressed=true]").dataset.f)}).catch(()=>{});
+</script>
+</body>
+</html>
