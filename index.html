@@ -184,4 +184,8 @@ fetch("data.json").then(r=>r.ok?r.json():null).then(D=>{if(!D||!D.picks||!D.pick
 PICKS=D.picks.map((x,i)=>{const m=(x.desir==="Vintage"||x.desir==="Trophy")?[2,3.5,9]:[1.5,2.3,4];
 const psa=m.map((k,j)=>(x.psa&&x.psa[j])||x.nm*k),ace=m.map((k,j)=>(x.ace&&x.ace[j])||x.nm*k*.9);
 return {...x,id:i,real:true,psa,ace}});
-document.getElementById("note").textContent="Picks chosen from every English Pokémon and One Piece card on TCGplayer
+document.getElementById("note").textContent="Picks chosen from every English Pokémon and One Piece card on TCGplayer, updated "+new Date(D.updated).toLocaleDateString("en-GB")+". Near mint prices are TCGplayer market prices. Graded values, print run, popularity, scarcity and liquidity are estimates. Not financial advice.";
+render(document.querySelector("#filters [aria-pressed=true]").dataset.f)}).catch(()=>{});
+</script>
+</body>
+</html>
