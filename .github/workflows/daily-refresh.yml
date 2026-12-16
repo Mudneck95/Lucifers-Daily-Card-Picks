@@ -1,22 +1,32 @@
 name: Refresh prices
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "0 22 * * *"
   workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: "Past days of price history to download (use 120 the first time)"
+        default: "0"
 permissions:
   contents: write
+concurrency:
+  group: refresh
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Fetch prices
-        run: node fetch-prices.mjs
+      - name: Install 7-Zip
+        run: sudo apt-get update && sudo apt-get install -y 7zip
+      - name: Build today's picks
+        run: node build-picks.mjs
         env:
           TCG_API_KEY: ${{ secrets.TCG_API_KEY }}
+          BACKFILL_DAYS: ${{ github.event.inputs.backfill_days || '0' }}
       - name: Save new data
         run: |
           git config user.name "price-bot"
