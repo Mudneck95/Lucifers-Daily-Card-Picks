@@ -71,7 +71,7 @@ svg{width:100%;height:auto;display:block}
 </div>
 <div class="note" id="note">Prices and chart history here are sample data to show the layout, not live market prices, and the card pictures are placeholders. Cards are ranked by a score built from your eight data points. Not financial advice.</div>
 <div id="list"></div>
-<p class="foot">Near mint = raw card in near mint condition. ACE and PSA ranges run from grade 8 to grade 10. Prices are in pounds (£), converted from US dollars.</p>
+<p class="foot">Near mint = raw card in near mint condition. ACE and PSA ranges run from grade 8 to grade 10. Prices are in pounds (£), converted from US dollars. The daily pick score rewards cards trading below their 90-day average, with popular characters, scarcer rarities and steadier prices scoring higher.</p>
 </div>
 <script>
 // Sample card pool. To use real data, replace PRICE fields with values from a price API (TCGplayer, PriceCharting, eBay sold listings).
@@ -109,7 +109,7 @@ const now=new Date();
 const dayKey=now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate();
 document.getElementById("date").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+". Ten cards ranked by collecting potential, refreshed every day.";
 const rd=rng(hash(dayKey));
-const PICKS=CARDS.map(c=>({...c,score:score(c),pick:score(c)+rd()*14})).sort((a,b)=>b.pick-a.pick).slice(0,10).sort((a,b)=>b.score-a.score);
+let PICKS=CARDS.map(c=>({...c,score:score(c),pick:score(c)+rd()*14})).sort((a,b)=>b.pick-a.pick).slice(0,10).sort((a,b)=>b.score-a.score);
 PICKS.forEach(c=>{
 const vint=c.desir==="Vintage"||c.desir==="Trophy";
 const m=vint?[2,3.5,9]:[1.5,2.3,4];
@@ -148,7 +148,7 @@ function render(f){
 const el=document.getElementById("list");
 el.innerHTML=PICKS.filter(c=>f==="all"||c.game===f).map(c=>`<article class="card ${c.game==="One Piece"?"op":""}" data-id="${c.id}" data-p="1" data-g="NM" data-gr="9">
 <div class="top"><div class="art${c.img?"":" ph"}">${c.img?`<img src="${c.img}" alt="${c.name}" onerror="var a=this.alt,q=this.parentNode;q.className='art ph';q.textContent=a">`:`<span>${c.name}</span><small>${c.num}</small>`}</div><div><p class="game">${c.game}</p><h2>${c.name}</h2><p class="meta">${c.set} (${c.year}) · No. ${c.num}</p></div><div class="score"><b>${c.score}</b><span>pick score</span></div></div>
-<div class="tags"><span class="tag">${c.rarity}</span><span class="tag">${c.edition}</span></div>
+<div class="tags"><span class="tag">${c.rarity}</span><span class="tag">${c.edition}</span></div>${c.why?`<p style="margin:0 0 4px"><strong>Why it’s here:</strong> ${c.why}.</p>`:""}
 <div class="prices"><div><small>Near mint</small><strong>${$(c.nm)}</strong></div><div><small>ACE 8–10</small><strong>${$(c.ace[0])} – ${$(c.ace[2])}</strong></div><div><small>PSA 8–10</small><strong>${$(c.psa[0])} – ${$(c.psa[2])}</strong></div></div>
 <div class="grid">
 <p><span>Print run</span>${c.print}</p><p><span>Popularity</span>${c.pop}</p><p><span>Scarcity</span>${c.scar}</p>
@@ -180,10 +180,8 @@ s.parentNode.querySelector(".rd").textContent=new Date(b[0]).toLocaleDateString(
 LST.addEventListener("pointermove",hov);LST.addEventListener("pointerdown",hov);
 LST.addEventListener("pointerout",e=>{const s=e.target.closest&&e.target.closest("svg.cv");if(!s||s.contains(e.relatedTarget))return;s.querySelector(".hl").style.display="none";s.querySelector(".hd").style.display="none";s.parentNode.querySelector(".rd").textContent=HINT});
 render("all");
-fetch("data.json").then(r=>r.ok?r.json():null).then(D=>{if(!D||!D.cards)return;FX=D.fx||1;
-PICKS.forEach(c=>{const x=D.cards[c.name+"|"+c.num];if(!x)return;c.real=true;c.img=x.img||c.img;if(x.nm)c.nm=x.nm;if(x.avg30)c.avg30=x.avg30;if(x.ace)x.ace.forEach((v,i)=>{if(v)c.ace[i]=v});if(x.psa)x.psa.forEach((v,i)=>{if(v)c.psa[i]=v});c.hist=x.hist||null});
-document.getElementById("note").textContent="Prices from TCG Price Lookup, last updated "+new Date(D.updated).toLocaleDateString("en-GB")+". Any graded value the service does not have is an estimate. Not financial advice.";
-render(document.querySelector("#filters [aria-pressed=true]").dataset.f)}).catch(()=>{});
-</script>
-</body>
-</html>
+fetch("data.json").then(r=>r.ok?r.json():null).then(D=>{if(!D||!D.picks||!D.picks.length)return;FX=D.fx||1;
+PICKS=D.picks.map((x,i)=>{const m=(x.desir==="Vintage"||x.desir==="Trophy")?[2,3.5,9]:[1.5,2.3,4];
+const psa=m.map((k,j)=>(x.psa&&x.psa[j])||x.nm*k),ace=m.map((k,j)=>(x.ace&&x.ace[j])||x.nm*k*.9);
+return {...x,id:i,real:true,psa,ace}});
+document.getElementById("note").textContent="Picks chosen from every English Pokémon and One Piece card on TCGplayer
